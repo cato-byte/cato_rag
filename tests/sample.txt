@@ -1,0 +1,11 @@
+Coffee grows best in the mountains near the equator. Farmers pick the red cherries by hand, because the fruit on one branch ripens at different times. After the harvest, the beans are washed, dried in the sun and sorted by size. A long and slow drying gives a sweeter cup.
+
+Roasting turns the green beans brown and creates their aroma. A light roast keeps the acidity of the fruit, while a dark roast tastes of chocolate and smoke. Good roasters listen to the beans: they crack once, and then a second time when the roast is dark.
+
+The moon pulls on the oceans and raises the tides. When the sun and the moon are aligned, their pull adds up and the tide is very high. Sailors have used tide tables for centuries to enter harbours safely. The tides also slow the rotation of the Earth a little every year.
+
+A telescope gathers light from distant stars. A larger mirror collects more light and shows fainter objects. Astronomers build their observatories on high mountains, where the air is dry and the sky is dark. Space telescopes avoid the atmosphere entirely and see colours that never reach the ground.
+
+Bread needs only flour, water, salt and yeast. The baker kneads the dough until it is elastic, then lets it rest in a warm place. The yeast eats the sugar in the flour and fills the dough with gas. A very hot oven gives the bread its crisp, brown crust.
+
+A database stores information in tables. An index helps it find a row without reading the whole table. A vector index does the same for meaning: it finds the rows whose vectors are close to the vector of a question. This is how a search engine can answer even when the words are different.

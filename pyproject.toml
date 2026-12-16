@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cato-rag"
+dynamic = ["version"]
+description = "Turn documents into vectors with BERT, Word2Vec, SVD or PCA, and export them as SQL for pgvector."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "cato-byte" }]
+classifiers = ["Private :: Do Not Upload"]
+dependencies = [
+    "PySide6-Essentials>=6.6",  # interface
+    "pypdf>=5",                 # PDF files
+    "python-docx>=1.1",         # Word files
+    "scikit-learn>=1.5",        # SVD and PCA
+    "gensim>=4.3.3",            # Word2Vec
+    "onnxruntime>=1.19",        # runs BERT
+    "tokenizers>=1.0",          # prepares text for BERT
+    "huggingface_hub>=0.25",    # downloads BERT
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "build>=1.2", "pyinstaller>=6.10", "psycopg[binary]>=3.2"]
+
+[project.scripts]
+cato-rag = "cato_rag.__main__:main"
+
+[tool.hatch.version]
+path = "src/cato_rag/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cato_rag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
