@@ -1,6 +1,7 @@
 """Start the app. Without a command, it opens the interface."""
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -10,6 +11,9 @@ from cato_rag.embedders import EMBEDDERS
 
 
 def main():
+    if sys.stderr is None:  # the Windows app has no console, and libraries write to it
+        sys.stdout = sys.stderr = open(os.devnull, "w")
+
     arguments = read_arguments()
     try:
         if arguments.command == "embed":

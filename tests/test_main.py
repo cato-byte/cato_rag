@@ -29,3 +29,12 @@ def test_embed_prints_vectors(monkeypatch, capsys, sample):
 def test_errors_are_short(monkeypatch):
     with pytest.raises(SystemExit, match="Error: Unsupported file type"):
         run(monkeypatch, "embed", "image.png")
+
+
+def test_works_without_a_console(monkeypatch, sample):
+    """The Windows app has no console: printing must not fail."""
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    run(monkeypatch, "embed", sample, "--algorithm", "SVD")
+    print("progress", file=sys.stderr)
+    sys.stderr.write("progress")
