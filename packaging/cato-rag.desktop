@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Cato RAG
+Comment=Turn documents into vectors
+Exec=cato-rag
+Icon=cato-rag
+Terminal=false
+Categories=Development;Science;

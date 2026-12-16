@@ -1,0 +1,20 @@
+name: Bug
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you see?
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Algorithm
+      options: [BERT, Word2Vec, SVD, PCA, Not related]
+  - type: input
+    attributes:
+      label: Version and system
+      placeholder: 0.1.0, Windows 11
+    validations:
+      required: true
