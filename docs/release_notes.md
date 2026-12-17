@@ -1,3 +1,7 @@
+**Service:** `docker pull ghcr.io/cato-byte/cato_rag`. The README explains how to start it.
+
+**Desktop app:**
+
 | System | File |
 |---|---|
 | Windows | `.exe`: double-click it. It is not signed, so Windows may ask you to confirm: *More info → Run anyway*. |

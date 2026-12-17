@@ -1,3 +1,3 @@
-"""Turn documents into vectors and export them as SQL."""
+"""Search documents by meaning."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

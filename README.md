@@ -1,67 +1,87 @@
 # Cato RAG
 
-Turn documents into vectors with BERT, Word2Vec, SVD or PCA, and store them in PostgreSQL
-([pgvector](https://github.com/pgvector/pgvector)), [Qdrant](https://qdrant.tech) or
-[Chroma](https://www.trychroma.com).
+Search your documents by meaning, from any application.
 
-![The main window](docs/images/results.png)
+Ask *"When must I pay?"* and find *"Invoice 2041 is due before 31 March"*, even though the words are
+different. With a language model, Cato RAG also writes the answer and gives its sources: this is
+**retrieval-augmented generation (RAG)**.
 
-Open a document, choose an algorithm, and Cato RAG splits the text into chunks and gives you one
-vector per chunk. You can read the vectors, copy them or download them as SQL. With **Batch**, you
-can send a whole folder to your vector database.
+![The result of a search](docs/images/service_search.png)
 
-Everything runs on your computer. Your documents go nowhere, except to the database you choose.
+There are two ways to use it:
 
-## Install
+- **The service** keeps your documents searchable. Programs call its API, and people use its web
+  interface.
+- **The desktop app** turns files into vectors and sends them to your own database. It also shows how
+  four embedding algorithms differ.
 
-Download the file for your system from the [latest release](../../releases/latest).
+## Start the service
 
-| System | File | How |
-|---|---|---|
-| Windows | `cato-rag-VERSION.exe` | Double-click it. The file is not signed, so Windows may ask you to confirm: *More info → Run anyway*. |
-| Debian 12+, Ubuntu 24.04+ | `cato-rag_VERSION_amd64.deb`, or `arm64` | `sudo apt install ./cato-rag_VERSION_amd64.deb` |
-| Any system with Python 3.11+ | `cato_rag-VERSION-py3-none-any.whl` | `pipx install ./cato_rag-VERSION-py3-none-any.whl`, then run `cato-rag` |
-
-`dpkg --print-architecture` tells you whether you need `amd64` or `arm64`.
-
-## Use
-
-1. Choose a file: TXT, MD, CSV, PDF or DOCX.
-2. Choose an algorithm. If you are not sure, keep BERT.
-3. Click **Create vectors**.
-4. Click **Download SQL**, then load the file: `psql mydatabase -f report_bert.sql`
-
-To process a whole folder, open the **Batch** tab, choose the folder and the algorithm, configure your
-database, and click **Export to database**. If you have no database, choose *Chroma folder*: it needs
-nothing else.
-
-![The Batch tab](docs/images/batch.png)
-
-It also works from a terminal:
+You need [Docker](https://docs.docker.com/get-docker/).
 
 ```sh
-cato-rag embed report.pdf --algorithm BERT --sql report.sql --model report.model
-cato-rag export my_folder --database Qdrant --model my_folder.model
-cato-rag question "What were the sales in March?" --model report.model
+git clone https://github.com/cato-byte/cato_rag && cd cato_rag
+cp .env.example .env   # then fill in the two secrets
+docker compose up
 ```
 
-The last command prints the SQL that finds the chunks closest to the question. Add `--vector` to get
-the vector instead, for Qdrant or Chroma.
+Open <http://localhost:8080> and sign in with your administrator key. Only your computer can reach it.
 
-## Which algorithm?
+To get answers as well as passages, add a [language model](docs/service.md#answers).
 
-| Algorithm | Understands meaning | Vector length | Best for |
-|---|---|---|---|
-| BERT | Yes | 384 | Search in English documents |
-| Word2Vec | A little; more with pretrained vectors | You choose | Learning, long documents |
-| SVD | No, it compares words | Up to the number of chunks | Fast keyword-like search |
-| PCA | No, it compares words | Up to the number of chunks − 1 | Comparing with SVD |
+## Call it from your application
 
-[The algorithm guide](docs/algorithms.md) explains how each one works, and its limits.
+```sh
+API=http://localhost:8080/api
+AUTH="Authorization: Bearer $ADMINISTRATOR_KEY"
+
+# Add or update a document. If it did not change, nothing happens.
+curl -H "$AUTH" -T invoice.pdf $API/collections/accounting/documents/invoice.pdf
+
+# Find passages
+curl -H "$AUTH" --json '{"question": "When must I pay?"}' $API/collections/accounting/search
+
+# Get an answer with its sources
+curl -H "$AUTH" --json '{"question": "When must I pay?"}' $API/collections/accounting/ask
+```
+
+<http://localhost:8080/docs> describes every route.
+
+## How it works
+
+```mermaid
+flowchart LR
+    people[People] --> web[React interface] --> api
+    programs[Other applications] --> api[FastAPI]
+    api --> database[(PostgreSQL<br/>documents, vectors)]
+    worker[Background worker] --> database
+    api -. question + passages .-> llm[Language model]
+    llm -. traces .-> langfuse[Langfuse]
+```
+
+- **Only changed documents are converted again**, in the background. The old version stays searchable
+  until the new one is ready.
+- **You can change the embedding model without stopping the search**: build a second index, compare both
+  on your own questions, then activate the better one.
+- **Two roles**: readers search, administrators also change documents and models.
+
+[The service guide](docs/service.md) explains the design, the configuration and the limits.
+
+## Desktop app
+
+[Download it](https://github.com/cato-byte/cato_rag/releases) for Windows or Debian. With Python 3.11 or
+newer: `pipx install "./FILE.whl[desktop]"`, then `cato-rag`.
+
+![The desktop app](docs/images/results.png)
+
+Choose a file and an algorithm (BERT, Word2Vec, SVD or PCA), look at the vectors, and save them in
+PostgreSQL, Qdrant or Chroma. Everything stays on your computer. See the
+[user guide](docs/user_guide.md) and [how the algorithms work](docs/algorithms.md).
 
 ## Documentation
 
-- [User guide](docs/user_guide.md)
+- [Service guide](docs/service.md)
+- [Desktop user guide](docs/user_guide.md)
 - [Algorithm guide](docs/algorithms.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)

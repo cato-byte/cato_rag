@@ -11,13 +11,27 @@ pip install -e ".[dev]"
 cato-rag
 ```
 
+To work on the web interface, start the service on port 8080, then:
+
+```sh
+cd web && npm install && npm run dev
+```
+
 ## How the code is organised
+
+| Folder | Role |
+|---|---|
+| `src/cato_rag/` | Reads, splits and embeds: shared by the service and the desktop app |
+| `src/cato_rag/service/` | API and background worker. `__init__.py` lists its modules |
+| `src/cato_rag/gui/`, `embedders/`, `databases/` | Desktop app |
+| `web/` | React interface of the service. `api.ts` contains every call |
 
 | File | Role |
 |---|---|
 | `files.py` | Reads the text of a file |
 | `chunks.py` | Splits the text |
 | `embedders/` | One file per algorithm, all with `fit` and `embed` |
+| `sentence_model.py` | Runs the pretrained models |
 | `sql.py` | Writes the SQL |
 | `document.py` | Joins the steps above |
 | `batch.py` | Embeds a folder and saves it in a database |
@@ -42,7 +56,18 @@ pytest
 The regression tests compare the vectors with those saved in `tests/reference`. If you change the
 vectors on purpose, update them with `python tests/test_embedders.py` and explain why in the changelog.
 
-The tests need no server: Qdrant and Chroma run in memory, and Postgres is replaced by a fake
+The tests of the service need PostgreSQL, and are skipped without it:
+
+```sh
+docker run -d --rm -p 5432:5432 -e POSTGRES_PASSWORD=test pgvector/pgvector:pg17
+DATABASE_URL=postgresql://postgres:test@localhost/postgres pytest tests/service
+(cd web && npm test)
+```
+
+**They delete the tables of the service: never use a real database.** `tests/check_service.py` checks a
+running service with the real models, as the CI does.
+
+The other tests need no server: Qdrant and Chroma run in memory, and Postgres is replaced by a fake
 connection. GitHub Actions runs the same tests with real servers. To do it yourself:
 
 ```sh
@@ -61,6 +86,6 @@ docker run --rm -v "$PWD:/app" -w /app python:3.11-bookworm packaging/build_and_
 ## Release
 
 1. Change the version in `src/cato_rag/__init__.py` and describe the changes in `CHANGELOG.md`.
-2. Commit, then push a tag: `git tag v0.2.0 && git push origin main v0.2.0`
+2. Commit, then push a tag: `git tag v0.3.0 && git push origin main v0.3.0`
 
 GitHub Actions tests the code, builds the packages and publishes the release only if everything works.

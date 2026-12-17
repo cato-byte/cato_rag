@@ -88,7 +88,6 @@ function PassageList({ passages }: { passages: (Passage & { citation?: number })
               {passage.document}
             </strong>
             <span>passage {passage.number}</span>
-            <meter min={0} max={1} value={passage.score} title={passage.score.toFixed(3)} />
           </div>
           <p>{passage.content}</p>
         </li>
