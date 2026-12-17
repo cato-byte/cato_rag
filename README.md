@@ -1,13 +1,16 @@
 # Cato RAG
 
-Turn documents into vectors with BERT, Word2Vec, SVD or PCA, and export them as SQL for
-[pgvector](https://github.com/pgvector/pgvector).
+Turn documents into vectors with BERT, Word2Vec, SVD or PCA, and store them in PostgreSQL
+([pgvector](https://github.com/pgvector/pgvector)), [Qdrant](https://qdrant.tech) or
+[Chroma](https://www.trychroma.com).
 
 ![The main window](docs/images/results.png)
 
 Open a document, choose an algorithm, and Cato RAG splits the text into chunks and gives you one
-vector per chunk. You can read the vectors, copy them, or download an SQL file that loads them into
-PostgreSQL. Everything runs on your computer: your documents are never uploaded.
+vector per chunk. You can read the vectors, copy them or download them as SQL. With **Batch**, you
+can send a whole folder to your vector database.
+
+Everything runs on your computer. Your documents go nowhere, except to the database you choose.
 
 ## Install
 
@@ -28,14 +31,22 @@ Download the file for your system from the [latest release](../../releases/lates
 3. Click **Create vectors**.
 4. Click **Download SQL**, then load the file: `psql mydatabase -f report_bert.sql`
 
+To process a whole folder, open the **Batch** tab, choose the folder and the algorithm, configure your
+database, and click **Export to database**. If you have no database, choose *Chroma folder*: it needs
+nothing else.
+
+![The Batch tab](docs/images/batch.png)
+
 It also works from a terminal:
 
 ```sh
 cato-rag embed report.pdf --algorithm BERT --sql report.sql --model report.model
+cato-rag export my_folder --database Qdrant --model my_folder.model
 cato-rag question "What were the sales in March?" --model report.model
 ```
 
-The second command prints the SQL that finds the chunks closest to the question.
+The last command prints the SQL that finds the chunks closest to the question. Add `--vector` to get
+the vector instead, for Qdrant or Chroma.
 
 ## Which algorithm?
 

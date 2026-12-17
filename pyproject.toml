@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "cato-rag"
 dynamic = ["version"]
-description = "Turn documents into vectors with BERT, Word2Vec, SVD or PCA, and export them as SQL for pgvector."
+description = "Turn documents into vectors with BERT, Word2Vec, SVD or PCA, and store them in a vector database."
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "cato-byte" }]
@@ -19,10 +19,14 @@ dependencies = [
     "onnxruntime>=1.19",        # runs BERT
     "tokenizers>=1.0",          # prepares text for BERT
     "huggingface_hub>=0.25",    # downloads BERT
+    "psycopg[binary]>=3.2",     # PostgreSQL
+    "qdrant-client>=1.12",      # Qdrant
+    "chromadb>=1.0",            # Chroma
+    "keyring>=25",              # keeps the passwords
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "build>=1.2", "pyinstaller>=6.10", "psycopg[binary]>=3.2"]
+dev = ["pytest>=8", "ruff>=0.6", "build>=1.2", "pyinstaller>=6.10"]
 
 [project.scripts]
 cato-rag = "cato_rag.__main__:main"

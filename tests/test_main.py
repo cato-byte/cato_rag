@@ -19,6 +19,8 @@ def test_embed_then_question(monkeypatch, capsys, tmp_path, sample):
 
     run(monkeypatch, "question", "hot bread", "--model", model)
     assert 'FROM "sample_svd"' in capsys.readouterr().out
+    run(monkeypatch, "question", "hot bread", "--model", model, "--vector")
+    assert capsys.readouterr().out.startswith("[")
 
 
 def test_embed_prints_vectors(monkeypatch, capsys, sample):

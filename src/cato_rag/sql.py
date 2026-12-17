@@ -14,24 +14,26 @@ def quote(text):
 
 
 def table_name(source, algorithm):
-    """Name the table after the file and algorithm: report.pdf and PCA give report_pca."""
+    """Name the table after the file or folder: report.pdf and PCA give report_pca."""
     stem = source.rsplit(".", 1)[0]
     name = re.sub(r"[^a-z0-9]+", "_", stem.lower()).strip("_") or "document"
     return f"{name[:50]}_{algorithm.lower()}"  # PostgreSQL allows 63 characters
 
 
-def insert_sql(source, algorithm, chunks, vectors):
+def insert_sql(table, sources, chunks, vectors, replace=False):
     """Return SQL that creates a table and fills it with the chunks and their vectors."""
-    table = table_name(source, algorithm)
+    drop = f'DROP TABLE IF EXISTS "{table}";\n\n' if replace else ""
     rows = ",\n".join(
         f"  ({number}, {quote(source)}, {quote(chunk)}, '{format_vector(vector)}')"
-        for number, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True), start=1)
+        for number, (source, chunk, vector) in enumerate(
+            zip(sources, chunks, vectors, strict=True), start=1
+        )
     )
     return f"""BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS vector;
 
-CREATE TABLE "{table}" (
+{drop}CREATE TABLE "{table}" (
   id integer PRIMARY KEY,
   source text NOT NULL,
   content text NOT NULL,
@@ -45,10 +47,10 @@ COMMIT;
 """
 
 
-def search_sql(source, algorithm, vector, limit=5):
+def search_sql(table, vector, limit=5):
     """Return SQL that finds the chunks closest to a vector."""
-    return f"""SELECT id, content
-FROM "{table_name(source, algorithm)}"
+    return f"""SELECT id, source, content
+FROM "{table}"
 ORDER BY embedding <=> '{format_vector(vector)}'
 LIMIT {limit};
 """

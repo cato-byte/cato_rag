@@ -1,0 +1,57 @@
+name: Packages
+
+# Builds the Windows and Debian packages and checks that they work. A release calls it, and it also
+# runs when a branch changes something that can break the packages.
+on:
+  workflow_call:
+  push:
+    branches: ["**"]
+    paths: ["packaging/**", "pyproject.toml", ".github/workflows/packages.yml"]
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  windows:
+    name: Windows executable
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install . pyinstaller pillow
+      - run: pyinstaller --noconfirm --onefile --windowed --name cato-rag --icon packaging/icon.png --collect-data cato_rag --collect-all chromadb src/cato_rag/__main__.py
+      - run: python packaging/check_app.py dist/cato-rag.exe
+      - run: ls -lh dist
+      - if: github.ref_type == 'tag'
+        run: |
+          mv dist/cato-rag.exe "dist/cato-rag-${TAG#v}.exe"
+          gh release upload "$TAG" dist/*.exe
+
+  debian:
+    name: Debian package (${{ matrix.architecture }})
+    strategy:
+      matrix:
+        include:
+          - architecture: amd64
+            runner: ubuntu-24.04
+          - architecture: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and check on Debian 12
+        run: docker run --rm -v "$PWD:/app" -w /app python:3.11-bookworm packaging/build_and_check_deb.sh
+      - run: ls -lh dist
+      - if: github.ref_type == 'tag'
+        run: gh release upload "$TAG" dist/*.deb

@@ -20,11 +20,17 @@ cato-rag
 | `embedders/` | One file per algorithm, all with `fit` and `embed` |
 | `sql.py` | Writes the SQL |
 | `document.py` | Joins the steps above |
-| `gui/` | `layout.py` and `theme.qss` hold the design, `window.py` the behaviour |
+| `batch.py` | Embeds a folder and saves it in a database |
+| `databases/` | One file per database, all with `exists`, `save` and `close` |
+| `settings.py` | Remembers how to connect to each database |
+| `gui/` | One file per page. `page.py` holds what they share, and `theme.qss` the style |
 | `__main__.py` | The command line |
 
 To add an algorithm, write a class with `fit` and `embed` in `embedders/`, add it to `EMBEDDERS`, and
-add its button in `gui/layout.py`.
+add its hint to `HINTS` in `gui/options.py`.
+
+To add a database, write a class with `exists`, `save` and `close` in `databases/`, add it to
+`find_connector`, and add its fields to `FIELDS` in `settings.py`.
 
 ## Test
 
@@ -36,11 +42,14 @@ pytest
 The regression tests compare the vectors with those saved in `tests/reference`. If you change the
 vectors on purpose, update them with `python tests/test_embedders.py` and explain why in the changelog.
 
-To also test the SQL in a real database:
+The tests need no server: Qdrant and Chroma run in memory, and Postgres is replaced by a fake
+connection. GitHub Actions runs the same tests with real servers. To do it yourself:
 
 ```sh
-docker run -d --rm -e POSTGRES_PASSWORD=test -p 55432:5432 pgvector/pgvector:pg17
-DATABASE_URL=postgresql://postgres:test@localhost:55432/postgres pytest
+docker run -d --rm -p 5432:5432 -e POSTGRES_PASSWORD=test pgvector/pgvector:pg17
+docker run -d --rm -p 6333:6333 qdrant/qdrant
+docker run -d --rm -p 8000:8000 chromadb/chroma
+REAL_DATABASES=1 DATABASE_URL=postgresql://postgres:test@localhost/postgres pytest
 ```
 
 ## Build the Debian package

@@ -1,5 +1,13 @@
 # Changelog
 
+## Not released yet
+
+- New **Batch** tab and `export` command: embed a whole folder and save it in a database.
+- Connects to PostgreSQL with pgvector, Qdrant and Chroma.
+- `question --vector` prints the vector of a question, for any database.
+- Search results in SQL also give the source file.
+- Models saved with 0.1.0 cannot be opened: save them again.
+
 ## 0.1.0
 
 First version.

@@ -4,8 +4,8 @@ import os
 
 import pytest
 
-from cato_rag.document import embed_file, question_sql
-from cato_rag.sql import format_vector, quote, table_name
+from cato_rag.document import embed_file, embed_question
+from cato_rag.sql import format_vector, quote, search_sql, table_name
 
 
 def test_formats_vectors_and_text():
@@ -30,9 +30,9 @@ def test_sql_works_in_pgvector(algorithm, tmp_path, sample):
     document.save_model(tmp_path / "model")
 
     with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as database:
-        database.execute(f'DROP TABLE IF EXISTS "{table_name(file.name, algorithm)}"')
+        database.execute(f'DROP TABLE IF EXISTS "{document.table()}"')
         database.execute(document.to_sql())
-        question = question_sql(tmp_path / "model", document.chunks[3])
-        rows = database.execute(question).fetchall()
+        table, vector = embed_question(tmp_path / "model", document.chunks[3])
+        rows = database.execute(search_sql(table, vector)).fetchall()
 
-    assert rows[0] == (4, document.chunks[3])
+    assert rows[0] == (4, file.name, document.chunks[3])

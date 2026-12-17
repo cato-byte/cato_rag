@@ -6,9 +6,17 @@ QWidget {
     selection-background-color: #087f70;
     selection-color: #ffffff;
 }
-QMainWindow {
-    background: #f3f5f1;
+QMainWindow, QDialog { background: #f3f5f1; }
+QFrame#header { background: #fcfdf9; border-bottom: 1px solid #dce3dc; }
+QTabBar::tab {
+    padding: 20px 18px 14px 18px;
+    border-bottom: 3px solid transparent;
+    color: #60726a;
+    font-weight: 600;
 }
+QTabBar::tab:hover { color: #283b37; }
+QTabBar::tab:selected { color: #075e54; border-bottom-color: #087f70; }
+QTabBar::tab:focus { color: #087f70; }
 QFrame#settings {
     background: #fcfdf9;
     border-right: 1px solid #dce3dc;
@@ -48,7 +56,8 @@ QPushButton {
 }
 QPushButton:hover { background: #edf3ed; border-color: #91b5a2; }
 QPushButton:pressed { background: #dfebe2; }
-QPushButton:focus, QSpinBox:focus, QListWidget:focus, QPlainTextEdit:focus {
+QPushButton:focus, QSpinBox:focus, QListWidget:focus, QPlainTextEdit:focus,
+QLineEdit:focus, QComboBox:focus {
     border: 2px solid #087f70;
 }
 QPushButton:disabled {
@@ -98,6 +107,15 @@ QSpinBox {
     min-height: 18px;
     font-size: 12px;
 }
+QLineEdit, QComboBox {
+    background: #ffffff;
+    border: 1px solid #cbd7cf;
+    border-radius: 6px;
+    padding: 8px 10px;
+    min-height: 18px;
+}
+QComboBox::drop-down { border: none; width: 28px; }
+QComboBox QAbstractItemView { background: #ffffff; border: 1px solid #cbd7cf; }
 QSpinBox::up-button, QSpinBox::down-button {
     subcontrol-origin: border;
     width: 22px;

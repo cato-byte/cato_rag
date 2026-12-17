@@ -1,7 +1,9 @@
 import pytest
 from PySide6.QtCore import QEventLoop
-from PySide6.QtWidgets import QApplication, QFileDialog
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
+from cato_rag import settings
+from cato_rag.gui.connection_window import ConnectionWindow
 from cato_rag.gui.window import Window
 
 
@@ -15,49 +17,102 @@ def window():
     app.processEvents()
 
 
-def embed(window):
-    window.ui.embed_button.click()
+def wait(worker):
     loop = QEventLoop()
-    window.worker.finished.connect(loop.quit)
+    worker.finished.connect(loop.quit)
     loop.exec()
 
 
-def use_small_chunks(window):
-    window.ui.size.setValue(40)
-    window.ui.overlap.setValue(10)
+def start(page):
+    page.options.buttons["SVD"].click()
+    page.options.size.setValue(40)
+    page.options.overlap.setValue(10)
+    page.start_button.click()
+    wait(page.worker)
 
 
 def test_embeds_a_file_and_saves_sql(window, sample, tmp_path, monkeypatch):
-    assert not window.ui.embed_button.isEnabled()
-    window.set_file(str(sample))
-    window.ui.algorithm_buttons["SVD"].click()
-    use_small_chunks(window)
-    embed(window)
+    page = window.document_page
+    assert not page.start_button.isEnabled()
+    page.set_source(str(sample))
+    start(page)
 
-    assert window.ui.summary.text() == "10 chunks · 10 dimensions · SVD"
-    assert window.ui.results.currentIndex() == 1
-    assert window.ui.vector_text.toPlainText().startswith("[")
-    assert window.ui.embed_button.isEnabled()
+    assert page.summary.text() == "10 chunks · 10 dimensions · SVD"
+    assert page.results.currentIndex() == 1
+    assert page.vector_text.toPlainText().startswith("[")
+    assert page.start_button.isEnabled()
 
     file = tmp_path / "out.sql"
     monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_: (str(file), ""))
-    window.ui.sql_button.click()
+    page.sql_button.click()
     assert 'CREATE TABLE "sample_svd"' in file.read_text(encoding="utf-8")
 
 
 def test_shows_errors(window, tmp_path):
-    window.set_file(str(tmp_path / "image.png"))
-    embed(window)
-    assert "Unsupported" in window.ui.status.text()
-    assert window.ui.status.property("error")
-    assert window.ui.embed_button.isEnabled()
+    page = window.document_page
+    page.set_source(str(tmp_path / "image.png"))
+    start(page)
+    assert "Unsupported" in page.status.text()
+    assert page.status.property("error")
+    assert page.start_button.isEnabled()
 
 
 def test_shows_only_useful_options(window):
-    ui = window.ui
-    assert not ui.dimensions.isVisible()  # BERT has a fixed size
-    ui.algorithm_buttons["Word2Vec"].click()
-    assert ui.dimensions.isVisible()
-    assert ui.pretrained_button.isVisible()
-    ui.algorithm_buttons["PCA"].click()
-    assert not ui.pretrained_button.isVisible()
+    options = window.document_page.options
+    assert not options.dimensions.isVisible()  # BERT has a fixed size
+    options.buttons["Word2Vec"].click()
+    assert options.dimensions.isVisible()
+    assert options.pretrained_button.isVisible()
+    options.buttons["PCA"].click()
+    assert not options.pretrained_button.isVisible()
+
+
+def test_exports_a_folder_and_asks_before_replacing(window, sample, tmp_path, monkeypatch):
+    settings.save("Chroma folder", {"folder": str(tmp_path / "chroma")})
+    page = window.batch_page
+    page.database.setCurrentText("Chroma folder")
+    page.set_source(str(sample.parent / "documents"))
+    start(page)
+    assert "in documents_svd." in page.status.text()
+    assert page.model_button.isEnabled()
+
+    questions = []
+    yes = QMessageBox.StandardButton.Yes
+    monkeypatch.setattr(QMessageBox, "question", lambda *texts: questions.append(texts) or yes)
+    start(page)  # stops because the collection exists, then asks and starts again
+    wait(page.worker)
+    assert len(questions) == 1
+    assert "in documents_svd." in page.status.text()
+
+
+def test_asks_to_configure_the_database(window, sample, monkeypatch):
+    opened = []
+    monkeypatch.setattr(ConnectionWindow, "exec", lambda self: opened.append(self.database))
+    page = window.batch_page
+    page.set_source(str(sample.parent / "documents"))
+    page.start_button.click()
+    assert opened == ["Postgres"]
+    assert "Configure Postgres first" in page.status.text()
+    assert page.worker is None
+
+
+def test_keeps_the_name_typed_by_the_user(window, sample):
+    page = window.batch_page
+    page.set_source(str(sample.parent / "documents"))
+    assert page.name.text() == "documents_bert"
+    page.options.buttons["PCA"].click()
+    assert page.name.text() == "documents_pca"
+    page.name.setText("mine")
+    page.name.setModified(True)  # as typing does
+    page.options.buttons["SVD"].click()
+    assert page.name.text() == "mine"
+
+
+def test_connection_window_tests_and_saves(window, tmp_path):
+    connection = ConnectionWindow("Chroma folder", window)
+    connection.inputs["folder"].setText(str(tmp_path / "chroma"))
+    connection.test_button.click()
+    wait(connection.worker)
+    assert connection.status.text() == "It works."
+    connection.save_button.click()
+    assert settings.load("Chroma folder") == {"folder": str(tmp_path / "chroma")}

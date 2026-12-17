@@ -12,7 +12,8 @@ rm -rf "$root"
 mkdir -p "$root/DEBIAN" "$root/opt" "$root/usr/bin" \
   "$root/usr/share/applications" "$root/usr/share/icons/hicolor/scalable/apps"
 
-pyinstaller --noconfirm --windowed --name cato-rag --collect-data cato_rag src/cato_rag/__main__.py
+pyinstaller --noconfirm --windowed --name cato-rag --collect-data cato_rag \
+  --collect-all chromadb src/cato_rag/__main__.py
 
 cp -r dist/cato-rag "$root/opt/cato-rag"
 ln -s /opt/cato-rag/cato-rag "$root/usr/bin/cato-rag"
@@ -28,8 +29,8 @@ Depends: libc6 (>= 2.36), libegl1, libgl1, libxkbcommon-x11-0, libxcb-cursor0, l
 Section: science
 Priority: optional
 Description: Turn documents into vectors
- Embeds documents with BERT, Word2Vec, SVD or PCA, and exports the vectors
- as SQL for PostgreSQL with pgvector.
+ Embeds documents with BERT, Word2Vec, SVD or PCA, and stores the vectors
+ in PostgreSQL with pgvector, Qdrant or Chroma.
 CONTROL
 
 dpkg-deb --build --root-owner-group "$root" "dist/cato-rag_${version}_${architecture}.deb"

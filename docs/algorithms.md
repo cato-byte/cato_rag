@@ -44,7 +44,7 @@ then describe how each chunk **differs from the average**.
 ## Vectors from different models do not mix
 
 Word2Vec, SVD and PCA learn from one document, so their vectors can only be compared with vectors of
-the same model. That is why each document gets its own table, and why you need the saved model to
-search. BERT is the same for every document.
+the same model. That is why each document or batch gets its own table, and why you need the saved
+model to search. In a batch, the model learns from all the files together. BERT is the same for every document.
 
-SVD and PCA use the 5,000 most frequent words of the document.
+SVD and PCA use the 5,000 most frequent words of the document or batch.

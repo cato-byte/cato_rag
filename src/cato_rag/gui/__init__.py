@@ -7,7 +7,7 @@ from pathlib import Path
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
-from cato_rag.gui.layout import ICON
+from cato_rag.gui.widgets import ICON
 from cato_rag.gui.window import Window
 
 THEME = Path(__file__).with_name("theme.qss")

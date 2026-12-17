@@ -35,44 +35,13 @@ jobs:
       - run: python -m build --wheel
       - run: gh release create "$TAG" dist/*.whl --draft --title "Cato RAG $TAG" --notes-file docs/release_notes.md
 
-  windows:
-    name: Windows executable
+  packages:
     needs: draft
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install . pyinstaller pillow
-      - run: pyinstaller --noconfirm --onefile --windowed --name "cato-rag-${TAG#v}" --icon packaging/icon.png --collect-data cato_rag src/cato_rag/__main__.py
-      - run: python packaging/check_app.py "dist/cato-rag-${TAG#v}.exe"
-      - run: gh release upload "$TAG" dist/*.exe
-
-  debian:
-    name: Debian package (${{ matrix.architecture }})
-    needs: draft
-    strategy:
-      matrix:
-        include:
-          - architecture: amd64
-            runner: ubuntu-24.04
-          - architecture: arm64
-            runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@v5
-      - name: Build and check on Debian 12
-        run: docker run --rm -v "$PWD:/app" -w /app python:3.11-bookworm packaging/build_and_check_deb.sh
-      - run: gh release upload "$TAG" dist/*.deb
+    uses: ./.github/workflows/packages.yml
 
   publish:
     name: Checksums and publication
-    needs: [windows, debian]
+    needs: packages
     runs-on: ubuntu-latest
     steps:
       - run: gh release download "$TAG" --dir files
