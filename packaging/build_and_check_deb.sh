@@ -5,7 +5,7 @@ set -eu
 
 apt-get update -q
 apt-get install -yq libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libdbus-1-3 libfontconfig1
-pip install -q . pyinstaller
+pip install -q ".[desktop]" pyinstaller
 packaging/build_deb.sh
 
 apt-get install -yq ./dist/*.deb

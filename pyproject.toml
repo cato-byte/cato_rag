@@ -5,31 +5,45 @@ build-backend = "hatchling.build"
 [project]
 name = "cato-rag"
 dynamic = ["version"]
-description = "Turn documents into vectors with BERT, Word2Vec, SVD or PCA, and store them in a vector database."
+description = "Search your documents by meaning: a service with an API and a web interface, and a desktop app."
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "cato-byte" }]
 classifiers = ["Private :: Do Not Upload"]
 dependencies = [
+    "pypdf>=5",               # PDF files
+    "python-docx>=1.1",       # Word files
+    "numpy>=2",               # vectors
+    "onnxruntime>=1.19",      # runs the sentence models
+    "tokenizers>=1.0",        # prepares their text
+    "huggingface_hub>=0.25",  # downloads them
+    "psycopg[binary]>=3.2",   # PostgreSQL
+]
+
+[project.optional-dependencies]
+desktop = [
     "PySide6-Essentials>=6.6",  # interface
-    "pypdf>=5",                 # PDF files
-    "python-docx>=1.1",         # Word files
     "scikit-learn>=1.5",        # SVD and PCA
     "gensim>=4.3.3",            # Word2Vec
-    "onnxruntime>=1.19",        # runs BERT
-    "tokenizers>=1.0",          # prepares text for BERT
-    "huggingface_hub>=0.25",    # downloads BERT
-    "psycopg[binary]>=3.2",     # PostgreSQL
     "qdrant-client>=1.12",      # Qdrant
     "chromadb>=1.0",            # Chroma
     "keyring>=25",              # keeps the passwords
 ]
-
-[project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "build>=1.2", "pyinstaller>=6.10"]
+service = [
+    "fastapi>=0.115",           # API
+    "uvicorn>=0.32",            # web server
+    "pydantic-settings>=2.6",   # configuration
+    "psycopg_pool>=3.2",        # shares the database connections
+    "pyjwt[crypto]>=2.9",       # checks sign-in tokens
+    "httpx>=0.27",              # calls the LLM
+    "azure-identity>=1.19",     # database access without a password on Azure
+    "langfuse>=3",              # traces the LLM calls
+]
+dev = ["cato-rag[desktop,service]", "pytest>=8", "ruff>=0.6", "build>=1.2", "pyinstaller>=6.10"]
 
 [project.scripts]
 cato-rag = "cato_rag.__main__:main"
+cato-rag-service = "cato_rag.service.__main__:main"
 
 [tool.hatch.version]
 path = "src/cato_rag/__init__.py"
