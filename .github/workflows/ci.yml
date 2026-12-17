@@ -74,7 +74,7 @@ jobs:
       DATABASE_PASSWORD: test  # throw-away values
       ADMINISTRATOR_KEY: test-key
       LLM_URL: http://ollama:11434/v1
-      LLM_MODEL: qwen2.5:0.5b  # small enough for this machine
+      LLM_MODEL: qwen2.5:3b  # the one that the documentation recommends
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

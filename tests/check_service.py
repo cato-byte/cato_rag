@@ -50,7 +50,8 @@ print("Search from French to English: OK")
 if client.get("/me").json()["can_ask"]:
     reply = client.post("/collections/check/ask", json=question).raise_for_status().json()
     print(f"Answer: {reply}")
-    assert reply["answer"]
+    assert "31" in reply["answer"]
+    assert "invoice.txt" in [source["document"] for source in reply["sources"]]
 
 for name in DOCUMENTS:
     client.delete(f"{path}/{name}").raise_for_status()
