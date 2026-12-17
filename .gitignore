@@ -8,6 +8,7 @@ dist/
 
 # Exports: they contain the text of your documents
 *.sql
+!src/cato_rag/service/schema.sql
 *.model
 
 # Service
