@@ -9,3 +9,8 @@ dist/
 # Exports: they contain the text of your documents
 *.sql
 *.model
+
+# Service
+.env
+node_modules/
+web/dist/

@@ -13,6 +13,7 @@ env:
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
   TAG: ${{ github.ref_name }}
+  IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
   tests:
@@ -39,11 +40,39 @@ jobs:
     needs: draft
     uses: ./.github/workflows/packages.yml
 
+  image:
+    name: Docker image (${{ matrix.architecture }})
+    needs: tests
+    strategy:
+      matrix:
+        include:
+          - architecture: amd64
+            runner: ubuntu-24.04
+          - architecture: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - run: echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - run: docker build --tag "$IMAGE:$TAG-${{ matrix.architecture }}" .
+      - run: docker push "$IMAGE:$TAG-${{ matrix.architecture }}"
+
   publish:
     name: Checksums and publication
-    needs: packages
+    needs: [packages, image]
+    permissions:
+      contents: write
+      packages: write
     runs-on: ubuntu-latest
     steps:
       - run: gh release download "$TAG" --dir files
       - run: cd files && sha256sum * > SHA256SUMS && gh release upload "$TAG" SHA256SUMS
+      - run: echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Join the images of both architectures under one name
+        run: |
+          docker buildx imagetools create --tag "$IMAGE:$TAG" --tag "$IMAGE:latest" \
+            "$IMAGE:$TAG-amd64" "$IMAGE:$TAG-arm64"
       - run: gh release edit "$TAG" --draft=false

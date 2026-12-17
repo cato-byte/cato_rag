@@ -41,11 +41,50 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1
       - run: pip install -e ".[dev]"
       - run: ruff check .
+      - run: ruff format --check src/cato_rag/service tests/service
       - name: Wait for Qdrant and Chroma
         run: |
           curl -sf --retry 30 --retry-delay 2 --retry-all-errors localhost:6333/readyz
           curl -sf --retry 30 --retry-delay 2 --retry-all-errors localhost:8000/api/v2/heartbeat
       - run: pytest -v
+
+  web:
+    name: Web interface
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  service:
+    name: Service, from start to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_PASSWORD: test  # throw-away values
+      ADMINISTRATOR_KEY: test-key
+      LLM_URL: http://ollama:11434/v1
+      LLM_MODEL: qwen2.5:0.5b  # small enough for this machine
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: docker compose --profile llm up --build --detach
+      - run: docker compose exec ollama ollama pull "$LLM_MODEL"
+      - run: pip install httpx && python tests/check_service.py http://localhost:8080 "$ADMINISTRATOR_KEY"
+      - if: failure()
+        run: docker compose logs
 
   windows:
     name: Tests on Windows

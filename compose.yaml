@@ -1,0 +1,42 @@
+# Start everything: docker compose up
+# Add a local language model, to get answers: docker compose --profile llm up
+
+services:
+  service:
+    image: ghcr.io/cato-byte/cato_rag:latest
+    build: .
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      database: { condition: service_healthy }
+    environment:
+      CATO_RAG_DATABASE_URL: postgresql://postgres@database:5432/postgres
+      CATO_RAG_DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Copy .env.example to .env and fill it in}
+      CATO_RAG_ADMINISTRATOR_KEY: ${ADMINISTRATOR_KEY:?Copy .env.example to .env and fill it in}
+      CATO_RAG_READER_KEY: ${READER_KEY:-}
+      CATO_RAG_LLM_URL: ${LLM_URL:-}
+      CATO_RAG_LLM_MODEL: ${LLM_MODEL:-}
+      CATO_RAG_LLM_KEY: ${LLM_KEY:-}
+      LANGFUSE_PUBLIC_KEY:  # taken from .env only if it is there
+      LANGFUSE_SECRET_KEY:
+      LANGFUSE_BASE_URL:
+    volumes: ["models:/models"]
+
+  database:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: pg_isready --username postgres
+      interval: 3s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama
+    profiles: [llm]
+    volumes: ["ollama:/root/.ollama"]
+
+volumes:
+  database:
+  models:
+  ollama:
